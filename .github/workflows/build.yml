@@ -1,0 +1,44 @@
+name: Compilar APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Preparar firma
+        env:
+          KS_B64: ${{ secrets.KS_B64 }}
+        run: echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+
+      - name: Compilar
+        env:
+          KS_PATH: ${{ runner.temp }}/release.p12
+          KS_PASS: ${{ secrets.KS_PASS }}
+          KS_ALIAS: tiempo
+        run: gradle --no-daemon --stacktrace assembleRelease
+
+      - name: Publicar APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk Asistente.apk
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest Asistente.apk --title "Asistente de llamadas (versión ${{ github.run_number }})" --notes "Asistente de llamadas: filtra los números desconocidos. Descarga Asistente.apk e instálala."

@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Asistente</title>
+<style>
+:root{
+  --bg:#0a0a0c; --line:rgba(255,255,255,.09); --ink:#f2f2f4; --muted:rgba(242,242,244,.62); --faint:rgba(242,242,244,.38);
+  --red:#ff3b30; --ok:#7ef0c4; --warn:#ffcf5c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:Roboto,"Google Sans",-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.app{max-width:520px;margin:0 auto;padding:18px 18px 40px}
+header{display:flex;justify-content:space-between;align-items:baseline;padding:4px 2px 0}
+.brand{font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--muted)}
+.ver{font-size:11px;color:var(--faint);letter-spacing:.08em}
+
+/* núcleo */
+.core{position:relative;display:flex;flex-direction:column;align-items:center;padding-top:34px;margin-top:6px}
+.eye{position:relative;width:200px;height:200px}
+.ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,255,255,.14)}
+.ring.r2{inset:22px;border-color:rgba(255,255,255,.2)}
+.ring.r3{inset:46px;border-color:rgba(255,255,255,.28)}
+.pulse{position:absolute;inset:46px;border-radius:50%;border:1.5px solid var(--red);opacity:0}
+.dot{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
+  background:radial-gradient(circle at 38% 35%,#ff8a80,var(--red) 55%,#a3140c);box-shadow:0 0 28px rgba(255,59,48,.7),0 0 70px rgba(255,59,48,.35)}
+.sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,59,48,.0) 0deg,rgba(255,59,48,.18) 40deg,rgba(255,59,48,0) 60deg);
+  -webkit-mask:radial-gradient(circle,transparent 45px,#000 46px);mask:radial-gradient(circle,transparent 45px,#000 46px)}
+.on .pulse{animation:pulse 2.6s cubic-bezier(.2,.7,.3,1) infinite}
+.on .pulse.p2{animation-delay:1.3s}
+.on .sweep{animation:spin 6s linear infinite}
+.on .dot{animation:breathe 2.6s ease-in-out infinite}
+.off .dot{background:radial-gradient(circle at 38% 35%,#9a9aa2,#55555c 60%,#2a2a2f);box-shadow:none}
+.off .sweep{display:none}
+.warn .dot{background:radial-gradient(circle at 38% 35%,#ffe9a8,var(--warn) 55%,#a37a10);box-shadow:0 0 26px rgba(255,207,92,.55)}
+.warn .sweep{display:none}
+@keyframes pulse{0%{transform:scale(.55);opacity:.9}100%{transform:scale(2.05);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(.86)}}
+.state{margin-top:40px;text-align:center}
+.state b{display:block;font-size:13px;font-weight:500;letter-spacing:.42em;text-transform:uppercase;padding-left:.42em}
+.state span{display:block;margin-top:8px;font-size:14px;color:var(--muted);line-height:1.45;padding:0 10px;text-wrap:balance}
+
+/* interruptor principal */
+.master{display:flex;align-items:center;justify-content:space-between;margin-top:22px;padding:16px 18px;border:1px solid var(--line);border-radius:18px}
+.master .t{font-size:16px}
+.master .s{font-size:12px;color:var(--faint);margin-top:3px}
+
+.sw{position:relative;width:52px;height:30px;flex:0 0 52px}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:15px;background:#2a2a30;transition:background .25s}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#d9d9de;transition:transform .25s,background .25s}
+.sw input:checked+i{background:var(--red)}
+.sw input:checked+i::after{transform:translateX(22px);background:#fff}
+.sw input:focus-visible+i{outline:2px solid #fff;outline-offset:2px}
+
+h2{font-size:11px;font-weight:500;letter-spacing:.3em;text-transform:uppercase;color:var(--faint);margin:30px 2px 10px}
+
+/* pasos */
+.step{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:14px 2px;border-bottom:1px solid var(--line)}
+.step:last-child{border-bottom:0}
+.n{width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.25);display:grid;place-items:center;font-size:12px;color:var(--muted)}
+.step.done .n{border-color:var(--ok);color:var(--bg);background:var(--ok)}
+.step .t{font-size:15px}
+.step .s{font-size:12.5px;color:var(--faint);margin-top:3px;line-height:1.4}
+button{font:inherit;border:0;cursor:pointer}
+.btn{min-height:40px;padding:0 16px;border-radius:20px;background:#f2f2f4;color:#0a0a0c;font-size:14px;font-weight:500;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.22)}
+.btn:disabled{opacity:.35}
+.btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.okmark{font-size:12px;color:var(--ok);letter-spacing:.08em}
+
+/* desvío */
+.fwd{padding:14px 2px 4px}
+.fwd label{font-size:12.5px;color:var(--faint)}
+.fwd input{width:100%;margin-top:8px;height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:#121216;color:var(--ink);
+  font:inherit;font-size:18px;letter-spacing:.06em;padding:0 14px;outline:0}
+.fwd input:focus{border-color:rgba(255,255,255,.45)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.note{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:12px;padding:12px 14px;border-radius:14px;background:#121216}
+.note code{font-family:ui-monospace,Menlo,monospace;color:var(--ink)}
+
+/* opciones */
+.opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 2px;border-bottom:1px solid var(--line)}
+.opt:last-child{border-bottom:0}
+.opt .t{font-size:15px}
+.opt .s{font-size:12.5px;color:var(--faint);margin-top:3px;line-height:1.4}
+
+/* registro */
+.log{list-style:none}
+.log li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}
+.log .mk{width:8px;height:8px;border-radius:50%;background:var(--red)}
+.log .mk.insist{background:var(--warn)}
+.log .mk.noperm{background:#666}
+.log .num{font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.log .what{font-size:12px;color:var(--faint);margin-top:2px}
+.log .when{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.empty{font-size:13px;color:var(--faint);padding:14px 2px}
+.clear{background:transparent;color:var(--faint);font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:10px 2px}
+
+@media (prefers-reduced-motion:reduce){.on .pulse,.on .sweep,.on .dot{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><div class="brand">Asistente</div><div class="ver" id="ver"></div></header>
+
+  <section class="core off" id="core" aria-live="polite">
+    <div class="eye">
+      <div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
+      <div class="sweep"></div><div class="pulse"></div><div class="pulse p2"></div>
+      <div class="dot"></div>
+    </div>
+    <div class="state"><b id="stTitle">…</b><span id="stText"></span></div>
+  </section>
+
+  <div class="master">
+    <div><div class="t">Filtrar desconocidos</div><div class="s">Tus contactos siempre suenan</div></div>
+    <label class="sw"><input type="checkbox" id="enabled" aria-label="Filtrar desconocidos"><i></i></label>
+  </div>
+
+  <h2>Puesta en marcha</h2>
+  <div id="steps">
+    <div class="step" id="sRole">
+      <div class="n">1</div>
+      <div><div class="t">Permiso de filtrado</div><div class="s" id="sRoleTxt">Para que la app pueda rechazar llamadas</div></div>
+      <div id="bRole"></div>
+    </div>
+    <div class="step" id="sContacts">
+      <div class="n">2</div>
+      <div><div class="t">Acceso a contactos</div><div class="s">Solo para saber quién es conocido. No sale del móvil.</div></div>
+      <div id="bContacts"></div>
+    </div>
+    <div class="step" id="sNotif">
+      <div class="n">3</div>
+      <div><div class="t">Avisos</div><div class="s">Una notificación discreta por cada llamada filtrada</div></div>
+      <div id="bNotif"></div>
+    </div>
+    <div class="step" id="sFwd">
+      <div class="n">4</div>
+      <div><div class="t">Desvío de Movistar</div><div class="s" id="sFwdTxt">A dónde van las llamadas rechazadas</div></div>
+      <div></div>
+    </div>
+  </div>
+
+  <div class="fwd">
+    <label for="ai">Número del asistente IA</label>
+    <input id="ai" type="tel" inputmode="tel" placeholder="Aún no lo tenemos" autocomplete="off">
+    <div class="row">
+      <button class="btn" id="fwdOn">Activar desvío</button>
+      <button class="btn ghost" id="fwdCheck">Comprobar</button>
+      <button class="btn ghost" id="fwdOff">Quitar</button>
+    </div>
+    <div class="note" id="fwdNote"></div>
+  </div>
+
+  <h2>Opciones</h2>
+  <div class="opt">
+    <div><div class="t">Números ocultos</div><div class="s">Filtrar también las llamadas con número oculto</div></div>
+    <label class="sw"><input type="checkbox" id="hidden" aria-label="Filtrar números ocultos"><i></i></label>
+  </div>
+  <div class="opt">
+    <div><div class="t">Si insiste, que suene</div><div class="s">Si el mismo número vuelve a llamar en menos de 3 minutos, te suena. Útil para urgencias.</div></div>
+    <label class="sw"><input type="checkbox" id="insist" aria-label="Dejar sonar si insiste"><i></i></label>
+  </div>
+
+  <h2>Registro</h2>
+  <ul class="log" id="log"></ul>
+  <button class="clear" id="clear">Borrar registro</button>
+</div>
+
+<script>
+"use strict";
+// En el navegador (vista previa) no existe el puente de Android: se simula.
+const App = window.App || (() => {
+  const st = {role:false, roleAvailable:true, contacts:false, notif:false, enabled:true, hidden:true, insist:true, aiNumber:'', brand:'OPPO', sdk:34,
+    log:[{t:Date.now()-2.5*60e3, n:'+34911234567', a:'insist'},{t:Date.now()-3*60e3, n:'+34911234567', a:'rejected'},{t:Date.now()-26*3600e3, n:'', a:'rejected'}]};
+  const q = new URLSearchParams(location.search);
+  if (q.get('listo')) Object.assign(st, {role:true, contacts:true, notif:true});
+  return {
+    status: () => JSON.stringify(st),
+    setFlag: (k,v) => { st[k] = v; }, setAiNumber: n => { st.aiNumber = n; },
+    requestRole: () => { st.role = true; refresh(); }, requestContacts: () => { st.contacts = true; refresh(); }, requestNotif: () => { st.notif = true; refresh(); },
+    dial: c => alert('Marcar: ' + c), openDefaultApps(){}, openAppSettings(){}, clearLog: () => { st.log = []; }
+  };
+})();
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S = {};
+
+function pretty(n){
+  if (!n) return 'Número oculto';
+  let d = n.replace(/[^0-9+]/g,'');
+  if (d.startsWith('+34') && d.length === 12) d = d.slice(3);
+  return d.length === 9 ? d.replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, '$1 $2 $3 $4') : n;
+}
+function when(t){
+  const d = new Date(t), now = new Date();
+  const hm = d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  if (d.toDateString() === now.toDateString()) return hm;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return 'ayer ' + hm;
+  return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'}) + ' ' + hm;
+}
+const cleanNum = v => v.replace(/[^0-9+]/g,'');
+
+function refresh(){
+  try { S = JSON.parse(App.status()); } catch { S = {}; }
+  const ready = S.role && S.contacts;
+  const core = $('#core');
+  core.className = 'core ' + (!S.enabled ? 'off' : ready ? 'on' : 'warn');
+  const ai = (S.aiNumber || '').trim();
+  if (!S.enabled){ $('#stTitle').textContent = 'En pausa'; $('#stText').textContent = 'Todas las llamadas suenan con normalidad.'; }
+  else if (!ready){ $('#stTitle').textContent = 'Sin activar'; $('#stText').textContent = 'Completa los pasos de abajo para empezar a filtrar.'; }
+  else { $('#stTitle').textContent = 'Vigilando'; $('#stText').textContent = ai ? 'Los desconocidos no sonarán. Los atiende tu asistente.' : 'Los desconocidos no sonarán. De momento van a tu buzón de voz.'; }
+
+  $('#enabled').checked = !!S.enabled; $('#hidden').checked = !!S.hidden; $('#insist').checked = !!S.insist;
+  $('#ver').textContent = (S.brand || '') + (S.sdk ? ' · Android ' + ({29:'10',30:'11',31:'12',32:'12L',33:'13',34:'14',35:'15',36:'16'}[S.sdk] || S.sdk) : '');
+
+  setStep('sRole', 'bRole', S.role, S.roleAvailable ? 'Conceder' : 'Ajustes', () => App.requestRole());
+  $('#sRoleTxt').textContent = S.roleAvailable ? 'Para que la app pueda rechazar llamadas' : 'Tu móvil no ofrece este permiso directamente: búscalo en «Apps predeterminadas → ID de llamada y spam».';
+  setStep('sContacts', 'bContacts', S.contacts, 'Conceder', () => { App.requestContacts(); setTimeout(() => { refresh(); if (!JSON.parse(App.status()).contacts) App.openAppSettings(); }, 1500); });
+  setStep('sNotif', 'bNotif', S.notif, 'Conceder', () => App.requestNotif());
+  $('#sFwd').classList.toggle('done', !!ai);
+  $('#sFwdTxt').textContent = ai ? 'Las llamadas rechazadas irán a ' + pretty(ai) : 'A dónde van las llamadas rechazadas';
+
+  if (document.activeElement !== $('#ai')) $('#ai').value = ai;
+  $('#fwdOn').disabled = !cleanNum($('#ai').value);
+  $('#fwdNote').innerHTML = ai
+    ? 'Pulsa <b>Activar desvío</b>: se abrirá el teléfono con <code>**67*' + esc(cleanNum(ai)) + '#</code>. Llama y espera la confirmación de Movistar. Desde entonces, cada llamada que la app rechace irá al asistente. Guarda también este número en tus contactos como «Asistente» para que, cuando te pase una llamada, te suene.'
+    : 'Mientras no tengamos el número del asistente, las llamadas rechazadas van a tu <b>buzón de voz</b> (si lo tienes activado). Sirve para probar que el filtro funciona: pide a alguien que no te tenga en la agenda que te llame.';
+
+  const log = S.log || [];
+  $('#log').innerHTML = log.length ? log.slice(0, 60).map(e => {
+    const what = e.a === 'insist' ? 'Insistió: le dejé sonar' : e.a === 'noperm' ? 'Sin acceso a contactos: sonó' : (ai ? 'Desviada al asistente' : 'Rechazada');
+    return `<li><span class="mk ${esc(e.a)}"></span><div><div class="num">${esc(pretty(e.n))}</div><div class="what">${what}</div></div><div class="when">${esc(when(e.t))}</div></li>`;
+  }).join('') : '<li class="empty">Aún no se ha filtrado ninguna llamada.</li>';
+  $('#clear').hidden = !log.length;
+}
+function setStep(stepId, boxId, done, label, fn){
+  $('#' + stepId).classList.toggle('done', !!done);
+  const box = $('#' + boxId);
+  if (done){ box.innerHTML = '<span class="okmark">LISTO</span>'; return; }
+  box.innerHTML = `<button class="btn">${label}</button>`;
+  box.firstChild.onclick = fn;
+}
+
+$('#enabled').onchange = e => { App.setFlag('enabled', e.target.checked); refresh(); };
+$('#hidden').onchange = e => { App.setFlag('hidden', e.target.checked); };
+$('#insist').onchange = e => { App.setFlag('insist', e.target.checked); };
+$('#ai').oninput = e => { $('#fwdOn').disabled = !cleanNum(e.target.value); };
+$('#ai').onchange = e => { App.setAiNumber(cleanNum(e.target.value)); refresh(); };
+$('#fwdOn').onclick = () => { const n = cleanNum($('#ai').value); if (!n) return; App.setAiNumber(n); App.dial('**67*' + n + '#'); refresh(); };
+$('#fwdCheck').onclick = () => App.dial('*#67#');
+$('#fwdOff').onclick = () => App.dial('##67#');
+$('#clear').onclick = () => { if (confirm('¿Borrar el registro?')) { App.clearLog(); refresh(); } };
+setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+refresh();
+</script>
+</body>
+</html>
